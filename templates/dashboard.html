@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base Benchmark Showdown Orchestrator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f1115;
+            --bg-darker: #08090b;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --glass-bg: rgba(30, 41, 59, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        h1 { font-weight: 800; margin: 0; }
+        .highlight { color: var(--accent); }
+
+        .btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn:disabled {
+            background: var(--glass-border);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+        }
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card.active { border-color: var(--warning); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+        .card.complete { border-color: var(--success); }
+        
+        .card.hf-ak {
+            background: rgba(56, 189, 248, 0.05);
+            border-color: var(--accent);
+        }
+
+        .sys-name { font-size: 1.4rem; font-weight: 800; margin-bottom: 0.5rem; }
+        .sys-type { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.5rem; }
+        
+        .metrics { display: flex; justify-content: space-between; }
+        .metric-label { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; }
+        .metric-val { font-size: 1.2rem; font-weight: 600; }
+        
+        .status-indicator {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            font-size: 0.8rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            background: var(--glass-border);
+        }
+        
+        .active .status-indicator { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .complete .status-indicator { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+
+        .terminal {
+            background: #000;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            color: #10b981;
+            height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Benchmark <span class="highlight">Orchestrator</span></h1>
+            <div style="display: flex; gap: 1rem;">
+                <button id="snapshotBtn" class="btn btn-secondary" disabled>Generate Public Snapshot</button>
+                <button id="startBtn" class="btn">Run Benchmarks</button>
+            </div>
+        </div>
+
+        <div class="grid" id="cards-container">
+            <!-- Cards injected via JS -->
+        </div>
+        
+        <div class="chart-container" style="position: relative; height:400px; width:100%; margin-bottom: 3rem; display: none;" id="chart-wrapper">
+            <canvas id="savingsChart"></canvas>
+        </div>
+
+        <h3>Orchestrator Logs</h3>
+        <div class="terminal" id="terminal">
+            > Ready to initialize Docker containers...
+        </div>
+    </div>
+
+    <script>
+        const initialData = [
+            {"system": "Zenoh", "type": "Rust Pub/Sub", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "SAS ESP", "type": "Enterprise IoT", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "Esper", "type": "Java CEP", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "Arroyo", "type": "Rust Streaming", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "Volt Active Data", "type": "In-Memory DB", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "eKuiper", "type": "Go Edge", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0},
+            {"system": "HF-AK", "type": "Sovereign Kernel", "eps": "-", "latency": "-", "overhead": "-", raw_eps: 0}
+        ];
+        
+        let completedResults = [];
+        let savingsChartInstance = null;
+
+        const container = document.getElementById('cards-container');
+        const terminal = document.getElementById('terminal');
+        const startBtn = document.getElementById('startBtn');
+        const snapshotBtn = document.getElementById('snapshotBtn');
+
+        function log(msg) {
+            terminal.innerHTML += `<br>> ${msg}`;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function renderCards(dataArray) {
+            container.innerHTML = dataArray.map((d, i) => `
+                <div class="card ${d.system === 'HF-AK' ? 'hf-ak' : ''} ${d.eps !== '-' ? 'complete' : ''}" id="card-${d.system.replace(/\s+/g, '')}">
+                    <div class="status-indicator" id="status-${d.system.replace(/\s+/g, '')}">
+                        ${d.eps !== '-' ? 'RANK ' + (i+1) + ' (' + d.score.toFixed(1) + '/100)' : 'PENDING'}
+                    </div>
+                    <div class="sys-name">${d.system}</div>
+                    <div class="sys-type">${d.type}</div>
+                    <div class="metrics">
+                        <div>
+                            <div class="metric-label">Throughput (60%)</div>
+                            <div class="metric-val" id="eps-${d.system.replace(/\s+/g, '')}">${d.eps !== '-' ? d.eps.toLocaleString() + ' TPS' : '-'}</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div class="metric-label">Overhead</div>
+                            <div class="metric-val" id="ovh-${d.system.replace(/\s+/g, '')}" style="color: ${d.eps !== '-' ? (parseInt(d.overhead) > 50 ? 'var(--warning)' : 'var(--success)') : 'inherit'}">${d.overhead}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="metric-label">Latency (40%)</div>
+                            <div class="metric-val" id="lat-${d.system.replace(/\s+/g, '')}">${d.latency}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderCards(initialData);
+
+        startBtn.addEventListener('click', () => {
+            startBtn.disabled = true;
+            snapshotBtn.disabled = true;
+            completedResults = [];
+            log("Connecting to daemon...");
+            
+            const evtSource = new EventSource('/api/start-benchmark');
+            
+            evtSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                
+                if (data.event === 'start') {
+                    log(data.message);
+                } 
+                else if (data.event === 'running') {
+                    const id = data.system.replace(/\s+/g, '');
+                    const card = document.getElementById(`card-${id}`);
+                    card.classList.add('active');
+                    document.getElementById(`status-${id}`).innerText = 'RUNNING';
+                    log(`[${data.system}] Executing native benchmark...`);
+                }
+                else if (data.event === 'result') {
+                    const sys = data.data;
+                    const id = sys.system.replace(/\s+/g, '');
+                    const card = document.getElementById(`card-${id}`);
+                    
+                    card.classList.remove('active');
+                    card.classList.add('complete');
+                    document.getElementById(`status-${id}`).innerText = 'COMPLETE';
+                    
+                    document.getElementById(`eps-${id}`).innerText = sys.eps.toLocaleString() + ' TPS';
+                    document.getElementById(`lat-${id}`).innerText = sys.latency;
+                    document.getElementById(`ovh-${id}`).innerText = sys.overhead;
+                    
+                    sys.raw_eps = sys.eps;
+                    completedResults.push(sys);
+                    
+                    log(`[${sys.system}] Finished. Recorded ${sys.eps.toLocaleString()} TPS.`);
+                }
+                else if (data.event === 'complete') {
+                    log(data.message);
+                    evtSource.close();
+                    snapshotBtn.disabled = false;
+                    
+                    log("Calculating Weighted Index (60% Throughput / 40% Latency)...");
+                    completedResults.forEach(sys => {
+                        // Max observed EPS is ~3,500,000 for normalization
+                        const normEps = Math.min(sys.raw_eps / 3500000, 1.0);
+                        // Ideal optimal latency is ~1.0 us for normalization
+                        const normLat = Math.min(1.0 / sys.latency_us, 1.0);
+                        sys.score = (normEps * 60) + (normLat * 40);
+                    });
+                    
+                    completedResults.sort((a, b) => b.score - a.score);
+                    renderCards(completedResults);
+                    log("Weighted Ranking applied to dashboard.");
+                    
+                    // Render Chart
+                    document.getElementById('chart-wrapper').style.display = 'block';
+                    const ctx = document.getElementById('savingsChart').getContext('2d');
+                    
+                    // Sort primarily by savings for the chart
+                    const chartData = [...completedResults].sort((a, b) => b.savings - a.savings);
+                    
+                    if (savingsChartInstance) {
+                        savingsChartInstance.destroy();
+                    }
+                    
+                    savingsChartInstance = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: chartData.map(d => d.system),
+                            datasets: [{
+                                label: 'Annualized Savings vs Enterprise Baseline ($)',
+                                data: chartData.map(d => d.savings),
+                                backgroundColor: chartData.map(d => d.system === 'HF-AK' ? '#38bdf8' : 'rgba(16, 185, 129, 0.5)'),
+                                borderColor: chartData.map(d => d.system === 'HF-AK' ? '#0ea5e9' : '#059669'),
+                                borderWidth: 1,
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { labels: { color: '#e2e8f0' } },
+                                title: { display: true, text: 'Annualized Compute Cost Savings', color: '#e2e8f0', font: { size: 18 } }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { color: '#94a3b8', callback: function(value) { return '$' + value.toLocaleString(); } },
+                                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                                },
+                                x: {
+                                    ticks: { color: '#94a3b8' },
+                                    grid: { display: false }
+                                }
+                            }
+                        }
+                    });
+                    log("Savings chart rendered successfully.");
+                }
+            };
+            
+            evtSource.onerror = function() {
+                log("Error communicating with orchestrator.");
+                evtSource.close();
+                startBtn.disabled = false;
+            };
+        });
+
+        snapshotBtn.addEventListener('click', async () => {
+            log("Generating anonymized public snapshot...");
+            try {
+                const res = await fetch('/api/generate-snapshot', { method: 'POST' });
+                const data = await res.json();
+                if(data.status === 'success') {
+                    log(`Success: Snapshot saved to ${data.path}`);
+                    alert("Public snapshot generated successfully. HF-AK IP is protected.");
+                }
+            } catch (e) {
+                log("Error generating snapshot: " + e);
+            }
+        });
+    </script>
+</body>
+</html>

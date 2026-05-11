@@ -1,0 +1,14 @@
+FROM golang:1.22-bullseye AS builder
+
+WORKDIR /go/src/app
+
+# Install make
+RUN apt-get update && apt-get install -y make git
+
+# Clone eKuiper
+RUN git clone https://github.com/lf-edge/ekuiper.git .
+
+# Build
+RUN make build
+
+CMD ["/bin/bash"]

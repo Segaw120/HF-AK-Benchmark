@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  zenoh-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile.zenoh
+    container_name: zenoh-bench
+    stdin_open: true # docker run -i
+    tty: true        # docker run -t
+
+  ekuiper-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile.ekuiper
+    container_name: ekuiper-bench
+    stdin_open: true
+    tty: true
+
+  esper-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile.esper
+    container_name: esper-bench
+    stdin_open: true
+    tty: true
+
+  arroyo-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile.arroyo
+    container_name: arroyo-bench
+    stdin_open: true
+    tty: true

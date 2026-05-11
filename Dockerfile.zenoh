@@ -1,0 +1,13 @@
+FROM rust:1.80-bullseye AS builder
+
+WORKDIR /usr/src/app
+
+# Clone zenoh
+RUN git clone https://github.com/eclipse-zenoh/zenoh.git .
+
+# Build the examples (which contain the throughput benchmarks)
+RUN cargo build --release --examples
+
+# The binaries will be in target/release/examples/
+# We can just set the entrypoint to a shell so we can run them later
+CMD ["/bin/bash"]
