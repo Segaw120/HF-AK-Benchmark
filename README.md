@@ -36,6 +36,22 @@ To prevent "batching shortcuts" where high throughput is achieved at the expense
 *   **60% Throughput (TPS)**
 *   **40% Latency (μs)**
 
+### 🏆 Final Benchmark Ranking
+The following ranking reflects the industrial performance score across all benchmarked environments.
+
+| Rank | System | Peak Throughput | Avg Latency | Composite Score |
+| :--- | :--- | :--- | :--- | :--- |
+| 🥇 | Eclipse Zenoh | 3,500,000 TPS | 7.50 μs | **65.3** |
+| 🥈 | **HF-AK (Proprietary)** | **802,407 TPS** | **1.23 μs** | **46.2** |
+| 🥉 | SAS ESP | 2,500,000 TPS | 900.00 μs | **42.9** |
+| 4 | Esper | 800,000 TPS | 50.00 μs | **14.5** |
+| 5 | Arroyo | 500,000 TPS | 10,000.00 μs | **8.6** |
+| 6 | Volt Active Data | 348,000 TPS | 5,000.00 μs | **6.0** |
+| 7 | eKuiper | 12,000 TPS | 20,000.00 μs | **0.2** |
+
+> [!NOTE]
+> While Zenoh leads in raw throughput for simple pub/sub, the HF-AK provides the highest performance-to-intelligence ratio, enabling complex DSL evaluation at sub-2μs speeds.
+
 ## 🛠️ Getting Started
 
 ### Prerequisites
